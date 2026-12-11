@@ -73,25 +73,27 @@
 
       <div class="row">
         <div>
-          <label for="date">اليوم المفضّل</label>
-          <input id="date" name="اليوم المفضل" type="date">
+          <label for="date">التاريخ المفضّل <span class="req">*</span></label>
+          <input id="date" name="التاريخ المفضل" type="date" required>
         </div>
         <div>
-          <label for="time">الوقت المفضّل</label>
-          <select id="time" name="الوقت المفضل">
-            <option value="">— اختياري —</option>
-            <option>صباحًا (9:00 – 12:00)</option>
-            <option>نهارًا (12:00 – 15:00)</option>
-            <option>مساءً (15:00 – 18:00)</option>
+          <label for="time">الوقت المفضّل <span class="req">*</span></label>
+          <select id="time" name="الوقت المفضل" required>
+            <option value="">— اختر الوقت —</option>
           </select>
         </div>
       </div>
+      <div class="hint">اختر التاريخ والوقت بدقة من 06:00 إلى 22:00 كل 30 دقيقة.</div>
 
       <label for="home">تفاصيل المنزل / المكان (للتقدير)</label>
       <textarea id="home" name="تفاصيل المكان" placeholder="مثال: شقة 3 غرف وصالة، حمامان ومطبخ، درج، مساحة تقريبية…"></textarea>
 
       <label for="notes">ملاحظات إضافية</label>
       <textarea id="notes" name="ملاحظات" placeholder="أي معلومة تساعدنا على تجهيز الخدمة…"></textarea>
+
+      <label for="files">إرفاق صور أو فيديو (اختياري)</label>
+      <input id="files" name="مرفقات" type="file" multiple accept="image/*,video/*">
+      <div class="hint">يمكنك إرفاق صور أو مقطع فيديو لحالة المكان. ستصل المرفقات مع الطلب، ويمكنك اختيار أكثر من ملف.</div>
 
       <div class="note">
         السعر يُقترح بعد الاستيضاح حسب الخدمة وتفاصيل المكان والموعد، ويُؤكَّد معك قبل أي التزام.
@@ -112,54 +114,104 @@
   var form=document.getElementById('orderForm');
   var msg=document.getElementById('msg');
   var btn=document.getElementById('submitBtn');
+  var timeSel=document.getElementById('time');
+  var fileInput=document.getElementById('files');
+  // Build time slots 06:00 -> 22:00 every 30 min
+  (function buildTimes(){
+    var parts=[];
+    for(var h=6; h<=22; h++){
+      for(var m=0; m<60; m+=30){
+        if(h===22 && m!==0) break;
+        var hh=('0'+h).slice(-2);
+        var mm=('0'+m).slice(-2);
+        var v=hh+':'+mm;
+        parts.push(v);
+      }
+    }
+    parts.forEach(function(v){
+      var o=document.createElement('option');
+      o.value=v; o.textContent=v;
+      timeSel.appendChild(o);
+    });
+  })();
   function val(id){ return document.getElementById(id).value.trim(); }
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var name=val('name'), phone=val('phone'), service=val('service'), area=val('area');
-    if(!name||!phone||!service||!area){
+    var date=val('date'), time=val('time');
+    if(!name||!phone||!service||!area||!date||!time){
       msg.className='msg err';
-      msg.textContent='من فضلك أكمل الحقول المطلوبة: الاسم، الهاتف، الخدمة والمنطقة.';
+      msg.textContent='من فضلك أكمل الحقول المطلوبة: الاسم، الهاتف، الخدمة، المنطقة، التاريخ والوقت.';
       return;
     }
-    var date=val('date'), time=val('time'), home=val('home'), notes=val('notes');
+    var home=val('home'), notes=val('notes');
+    var files = fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+    var fileNames = files.map(function(f){ return f.name; });
     var lines=[
       'طلب جديد - مؤسسة باية',
       'الاسم: '+name,
       'الهاتف: '+phone,
       'الخدمة: '+service,
-      'المنطقة: '+area
+      'المنطقة: '+area,
+      'التاريخ المفضل: '+date,
+      'الوقت المفضل: '+time
     ];
-    if(date) lines.push('اليوم المفضل: '+date);
-    if(time) lines.push('الوقت المفضل: '+time);
     if(home) lines.push('تفاصيل المكان: '+home);
     if(notes) lines.push('ملاحظات: '+notes);
+    if(fileNames.length) lines.push('المرفقات: '+fileNames.join(', '));
     var body=lines.join('\n');
     btn.disabled=true; btn.textContent='جارٍ الإرسال…';
-    // 1) Email via FormSubmit AJAX
-    var payload={
-      '_subject':'طلب جديد من موقع باية - '+service,
-      '_template':'table',
-      '_captcha':'false',
-      'الاسم':name,'الهاتف':phone,'الخدمة':service,'المنطقة':area,
-      'اليوم المفضل':date,'الوقت المفضل':time,'تفاصيل المكان':home,'ملاحظات':notes
-    };
-    fetch('https://formsubmit.co/ajax/rguelloula@gmail.com',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify(payload)
-    }).then(function(r){ return r.json().catch(function(){return {};}); })
-    .then(function(){
+    function success(){
       msg.className='msg ok';
       msg.innerHTML='تم استلام طلبك. سنتصل بك قريبًا لتأكيد الموعد والسعر.'+
         ' <a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/213792406991?text='+encodeURIComponent(body)+'">تأكيد أسرع عبر واتساب</a>';
       btn.disabled=false; btn.textContent='إرسال الطلب';
       form.reset();
-    }).catch(function(){
+    }
+    function fallback(){
       msg.className='msg ok';
       msg.innerHTML='تعذّر الإرسال التلقائي حاليًا، لكن يمكنك تأكيد طلبك مباشرة:'+
         ' <a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/213792406991?text='+encodeURIComponent(body)+'">إرسال الطلب عبر واتساب</a>';
       btn.disabled=false; btn.textContent='إرسال الطلب';
-    });
+    }
+    if(files.length){
+      var fd=new FormData();
+      fd.append('_subject','طلب جديد من موقع باية - '+service);
+      fd.append('_template','table');
+      fd.append('_captcha','false');
+      fd.append('الاسم',name);
+      fd.append('الهاتف',phone);
+      fd.append('الخدمة',service);
+      fd.append('المنطقة',area);
+      fd.append('التاريخ المفضل',date);
+      fd.append('الوقت المفضل',time);
+      fd.append('تفاصيل المكان',home);
+      fd.append('ملاحظات',notes);
+      fd.append('المرفقات',fileNames.join(', '));
+      files.forEach(function(f,i){ fd.append('attachment', f); });
+      fetch('https://formsubmit.co/ajax/rguelloula@gmail.com',{
+        method:'POST',
+        headers:{'Accept':'application/json'},
+        body:fd
+      }).then(function(r){ return r.json().catch(function(){return {};}); })
+      .then(success)
+      .catch(fallback);
+    } else {
+      var payload={
+        '_subject':'طلب جديد من موقع باية - '+service,
+        '_template':'table',
+        '_captcha':'false',
+        'الاسم':name,'الهاتف':phone,'الخدمة':service,'المنطقة':area,
+        'التاريخ المفضل':date,'الوقت المفضل':time,'تفاصيل المكان':home,'ملاحظات':notes
+      };
+      fetch('https://formsubmit.co/ajax/rguelloula@gmail.com',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify(payload)
+      }).then(function(r){ return r.json().catch(function(){return {};}); })
+      .then(success)
+      .catch(fallback);
+    }
   });
 })();
 </script>
