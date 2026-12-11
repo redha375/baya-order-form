@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مؤسسة باية للنظافة والتطهير — اطلب خدمتك</title>
+<style>
+  :root{
+    --green:#0e7c5b; --green-dark:#0a5c44; --sand:#f5f1e8; --ink:#1c2b26;
+    --muted:#5b6b64; --line:#d8e2dc; --card:#ffffff; --accent:#c98a2d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--sand);color:var(--ink);}
+  header{background:linear-gradient(135deg,var(--green),var(--green-dark));color:#fff;padding:28px 18px 34px;text-align:center;}
+  header h1{margin:0;font-size:26px;}
+  header p{margin:8px auto 0;max-width:560px;opacity:.92;font-size:15px;line-height:1.7;}
+  .wrap{max-width:620px;margin:-18px auto 40px;padding:0 14px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 18px;box-shadow:0 6px 24px rgba(14,60,44,.08);}
+  label{display:block;font-weight:700;font-size:14px;margin:16px 0 6px;}
+  label .req{color:#b3261e;}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink);}
+  textarea{min-height:84px;resize:vertical;}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:var(--green);}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:520px){.row{grid-template-columns:1fr}}
+  .hint{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.6;}
+  .note{background:#eef6f2;border:1px dashed var(--green);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.8;color:var(--green-dark);margin-top:18px;}
+  button{width:100%;margin-top:22px;padding:14px;border:none;border-radius:10px;background:var(--green);color:#fff;font-size:17px;font-weight:800;cursor:pointer;}
+  button:hover{background:var(--green-dark);}
+  button:disabled{opacity:.6;cursor:wait;}
+  .msg{display:none;margin-top:16px;padding:12px 14px;border-radius:10px;font-size:14.5px;line-height:1.8;}
+  .msg.ok{display:block;background:#e7f4ec;border:1px solid var(--green);color:var(--green-dark);}
+  .msg.err{display:block;background:#fdecea;border:1px solid #b3261e;color:#7a1a14;}
+  .wa-btn{display:inline-block;margin-top:10px;background:#25d366;color:#fff;text-decoration:none;padding:11px 18px;border-radius:10px;font-weight:700;}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 14px 30px;line-height:1.8;}
+  .services-hint{font-size:13px;color:var(--muted);line-height:1.7;margin-top:6px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>مؤسسة باية للنظافة والتطهير</h1>
+  <p>اطلب خدمتك في دقيقة. املأ الاستمارة وسنتواصل معك لتأكيد الطلب وترتيب الموعد والسعر بعد الاستيضاح.</p>
+</header>
+<div class="wrap">
+  <div class="card">
+    <form id="orderForm" novalidate>
+      <label for="name">الاسم الكامل <span class="req">*</span></label>
+      <input id="name" name="الاسم" required placeholder="مثال: سونيا">
+
+      <label for="phone">رقم الهاتف <span class="req">*</span></label>
+      <input id="phone" name="الهاتف" required inputmode="tel" placeholder="مثال: 05xxxxxxxx">
+      <div class="hint">نستعمل الرقم للتواصل معك فقط.</div>
+
+      <label for="service">الخدمة المطلوبة <span class="req">*</span></label>
+      <select id="service" name="الخدمة" required>
+        <option value="">— اختر الخدمة —</option>
+        <option>تنظيف المنازل</option>
+        <option>تنظيف المكاتب</option>
+        <option>تنظيف الأرضيات</option>
+        <option>تنظيف ما بعد الأشغال</option>
+        <option>تنظيف الزجاج</option>
+        <option>تنظيف الواجهات الزجاجية</option>
+        <option>تطهير المحلات</option>
+        <option>مكافحة القوارض</option>
+        <option>مكافحة الحشرات</option>
+        <option>التطهير المتخصص</option>
+        <option>النظافة الصناعية</option>
+        <option>أخرى</option>
+      </select>
+
+      <label for="area">المنطقة / العنوان <span class="req">*</span></label>
+      <input id="area" name="المنطقة" required placeholder="الولاية، البلدية، الحي، العنوان">
+
+      <div class="row">
+        <div>
+          <label for="date">اليوم المفضّل</label>
+          <input id="date" name="اليوم المفضل" type="date">
+        </div>
+        <div>
+          <label for="time">الوقت المفضّل</label>
+          <select id="time" name="الوقت المفضل">
+            <option value="">— اختياري —</option>
+            <option>صباحًا (9:00 – 12:00)</option>
+            <option>نهارًا (12:00 – 15:00)</option>
+            <option>مساءً (15:00 – 18:00)</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="home">تفاصيل المنزل / المكان (للتقدير)</label>
+      <textarea id="home" name="تفاصيل المكان" placeholder="مثال: شقة 3 غرف وصالة، حمامان ومطبخ، درج، مساحة تقريبية…"></textarea>
+
+      <label for="notes">ملاحظات إضافية</label>
+      <textarea id="notes" name="ملاحظات" placeholder="أي معلومة تساعدنا على تجهيز الخدمة…"></textarea>
+
+      <div class="note">
+        السعر يُقترح بعد الاستيضاح حسب الخدمة وتفاصيل المكان والموعد، ويُؤكَّد معك قبل أي التزام.
+        إرسالك الاستمارة يعني أننا سنتصل بك هاتفيًا أو عبر واتساب لترتيب كل شيء.
+      </div>
+
+      <button type="submit" id="submitBtn">إرسال الطلب</button>
+      <div id="msg" class="msg"></div>
+    </form>
+  </div>
+</div>
+<footer>
+  مؤسسة باية للنظافة والتطهير — خدمة احترافية في تنظيف المنازل والمكاتب، وبطاقة بيئية (3D)<br>
+  بعد الإرسال، سنراجع طلبك ونتصل بك قريبًا.
+</footer>
+<script>
+(function(){
+  var form=document.getElementById('orderForm');
+  var msg=document.getElementById('msg');
+  var btn=document.getElementById('submitBtn');
+  function val(id){ return document.getElementById(id).value.trim(); }
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name=val('name'), phone=val('phone'), service=val('service'), area=val('area');
+    if(!name||!phone||!service||!area){
+      msg.className='msg err';
+      msg.textContent='من فضلك أكمل الحقول المطلوبة: الاسم، الهاتف، الخدمة والمنطقة.';
+      return;
+    }
+    var date=val('date'), time=val('time'), home=val('home'), notes=val('notes');
+    var lines=[
+      'طلب جديد - مؤسسة باية',
+      'الاسم: '+name,
+      'الهاتف: '+phone,
+      'الخدمة: '+service,
+      'المنطقة: '+area
+    ];
+    if(date) lines.push('اليوم المفضل: '+date);
+    if(time) lines.push('الوقت المفضل: '+time);
+    if(home) lines.push('تفاصيل المكان: '+home);
+    if(notes) lines.push('ملاحظات: '+notes);
+    var body=lines.join('\n');
+    btn.disabled=true; btn.textContent='جارٍ الإرسال…';
+    // 1) Email via FormSubmit AJAX
+    var payload={
+      '_subject':'طلب جديد من موقع باية - '+service,
+      '_template':'table',
+      '_captcha':'false',
+      'الاسم':name,'الهاتف':phone,'الخدمة':service,'المنطقة':area,
+      'اليوم المفضل':date,'الوقت المفضل':time,'تفاصيل المكان':home,'ملاحظات':notes
+    };
+    fetch('https://formsubmit.co/ajax/rguelloula@gmail.com',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify(payload)
+    }).then(function(r){ return r.json().catch(function(){return {};}); })
+    .then(function(){
+      msg.className='msg ok';
+      msg.innerHTML='تم استلام طلبك. سنتصل بك قريبًا لتأكيد الموعد والسعر.'+
+        ' <a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/213792406991?text='+encodeURIComponent(body)+'">تأكيد أسرع عبر واتساب</a>';
+      btn.disabled=false; btn.textContent='إرسال الطلب';
+      form.reset();
+    }).catch(function(){
+      msg.className='msg ok';
+      msg.innerHTML='تعذّر الإرسال التلقائي حاليًا، لكن يمكنك تأكيد طلبك مباشرة:'+
+        ' <a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/213792406991?text='+encodeURIComponent(body)+'">إرسال الطلب عبر واتساب</a>';
+      btn.disabled=false; btn.textContent='إرسال الطلب';
+    });
+  });
+})();
+</script>
+</body>
+</html>
