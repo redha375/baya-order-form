@@ -83,6 +83,7 @@
         <button type="button" id="geoBtn">استعمال موقعي الحالي</button>
         <button type="button" id="openMapsBtn">فتح Google Maps</button>
       </div>
+      <div id="geoMsg" class="hint" role="alert" aria-live="polite"></div>
       <label for="coords">إحداثيات الموقع (اختياري إذا أرفقت الرابط)</label>
       <input id="coords" name="إحداثيات الموقع" maxlength="60" dir="ltr" placeholder="مثال: 36.192, 2.783">
       <div class="hint">الموقع إجباري: اختر النقطة على الخريطة ثم انسخ الرابط، أو اضغط "استعمال موقعي الحالي" لملء الإحداثيات. لا يمكن إرسال الطلب بدون رابط أو إحداثيات.</div>
@@ -139,24 +140,43 @@
   var fileInput=document.getElementById('files');
   var dateInput=document.getElementById('date');
   var honey=document.getElementById('website');
-  var renderedAt=Date.now();
   var sending=false;
   (function(){var t=new Date();dateInput.min=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);})();
+  var geoMsg=document.getElementById('geoMsg');
+  function showGeoMsg(text, isError){
+    geoMsg.textContent=text||'';
+    geoMsg.style.color=isError?'#b3261e':'';
+    geoMsg.style.fontWeight=isError?'700':'';
+  }
   document.getElementById('geoBtn').addEventListener('click', function(){
-    var coordsInput=document.getElementById('coords');
+    var geoBtn=this, coordsInput=document.getElementById('coords'), link=document.getElementById('mapsLink');
+    showGeoMsg('');
     if(!navigator.geolocation){
-      coordsInput.value='';
-      coordsInput.focus();
+      showGeoMsg('متصفحك لا يدعم تحديد الموقع تلقائيًا. ألصق رابط Google Maps لموقعك، أو أدخل الإحداثيات يدويًا.', true);
+      link.focus();
       return;
     }
+    geoBtn.disabled=true;
+    geoBtn.textContent='جارٍ تحديد الموقع…';
     coordsInput.placeholder='جارٍ تحديد الموقع…';
     navigator.geolocation.getCurrentPosition(function(pos){
       var lat=pos.coords.latitude.toFixed(6), lng=pos.coords.longitude.toFixed(6);
       coordsInput.value=lat+', '+lng;
       coordsInput.placeholder='مثال: 36.192, 2.783';
-      var link=document.getElementById('mapsLink');
-      if(!link.value.trim()){ link.value='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng); }
-    }, function(){ coordsInput.placeholder='تعذّر تحديد الموقع، أدخله يدويًا'; });
+      link.value='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng);
+      showGeoMsg('تم تحديد موقعك وملء الرابط والإحداثيات.', false);
+      geoBtn.disabled=false;
+      geoBtn.textContent='استعمال موقعي الحالي';
+    }, function(err){
+      geoBtn.disabled=false;
+      geoBtn.textContent='استعمال موقعي الحالي';
+      coordsInput.placeholder='مثال: 36.192, 2.783';
+      var reason='تعذّر تحديد موقعك.';
+      if(err && err.code===err.PERMISSION_DENIED){ reason='تم رفض إذن الموقع. فعّل إذن الموقع في المتصفح (أيقونة القفل بجانب العنوان) ثم أعد المحاولة.'; }
+      else if(err && err.code===err.POSITION_UNAVAILABLE){ reason='الموقع غير متوفر حاليًا (تحقق من GPS أو اتصال الإنترنت).'; }
+      else if(err && err.code===err.TIMEOUT){ reason='انتهت مهلة تحديد الموقع. أعد المحاولة.'; }
+      showGeoMsg(reason+' أو ألصق رابط Google Maps يدويًا، أو أدخل الإحداثيات.', true);
+    }, {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
   });
   document.getElementById('openMapsBtn').addEventListener('click', function(){
     var area=document.getElementById('area').value.trim();
@@ -169,11 +189,6 @@
     e.preventDefault();
     if(sending) return;
     if(honey && honey.value) return;
-    if(Date.now()-renderedAt<4000){
-      msg.className='msg err';
-      msg.textContent='أكمل الاستمارة وأعد المحاولة بعد لحظة.';
-      return;
-    }
     var name=val('name'), phone=val('phone'), service=val('service'), area=val('area');
     var mapsLink=val('mapsLink'), coords=val('coords');
     var date=val('date'), contract=val('contract'), hoursRaw=val('hours');
