@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://formsubmit.co; form-action 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests">
 <title>مؤسسة باية للنظافة والتطهير — اطلب خدمتك</title>
 <style>
   :root{
@@ -44,11 +46,12 @@
 <div class="wrap">
   <div class="card">
     <form id="orderForm" novalidate>
+      <input type="text" id="website" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden">
       <label for="name">الاسم الكامل <span class="req">*</span></label>
-      <input id="name" name="الاسم" required placeholder="مثال: سونيا">
+      <input id="name" name="الاسم" required maxlength="60" autocomplete="name" placeholder="مثال: سونيا">
 
       <label for="phone">رقم الهاتف <span class="req">*</span></label>
-      <input id="phone" name="الهاتف" required inputmode="tel" placeholder="مثال: 05xxxxxxxx">
+      <input id="phone" name="الهاتف" required inputmode="tel" maxlength="18" autocomplete="tel" pattern="[0-9+() .-]{8,18}" placeholder="مثال: 05xxxxxxxx">
       <div class="hint">نستعمل الرقم للتواصل معك فقط.</div>
 
       <label for="service">الخدمة المطلوبة <span class="req">*</span></label>
@@ -69,7 +72,7 @@
       </select>
 
       <label for="area">المنطقة / العنوان <span class="req">*</span></label>
-      <input id="area" name="المنطقة" required placeholder="الولاية، البلدية، الحي، العنوان">
+      <input id="area" name="المنطقة" required maxlength="120" autocomplete="address" placeholder="الولاية، البلدية، الحي، العنوان">
 
       <div class="row">
         <div>
@@ -86,14 +89,14 @@
       <div class="hint">اختر التاريخ والوقت بدقة من 06:00 صباحًا إلى 21:00 (9 مساءً) كل 30 دقيقة.</div>
 
       <label for="home">تفاصيل المنزل / المكان (للتقدير)</label>
-      <textarea id="home" name="تفاصيل المكان" placeholder="مثال: شقة 3 غرف وصالة، حمامان ومطبخ، درج، مساحة تقريبية…"></textarea>
+      <textarea id="home" name="تفاصيل المكان" maxlength="800" placeholder="مثال: شقة 3 غرف وصالة، حمامان ومطبخ، درج، مساحة تقريبية…"></textarea>
 
       <label for="notes">ملاحظات إضافية</label>
-      <textarea id="notes" name="ملاحظات" placeholder="أي معلومة تساعدنا على تجهيز الخدمة…"></textarea>
+      <textarea id="notes" name="ملاحظات" maxlength="800" placeholder="أي معلومة تساعدنا على تجهيز الخدمة…"></textarea>
 
       <label for="files">إرفاق صور أو فيديو (اختياري)</label>
       <input id="files" name="مرفقات" type="file" multiple accept="image/*,video/*">
-      <div class="hint">يمكنك إرفاق صور أو مقطع فيديو لحالة المكان. ستصل المرفقات مع الطلب، ويمكنك اختيار أكثر من ملف.</div>
+      <div class="hint">يمكنك إرفاق صور أو مقطع فيديو لحالة المكان. ستصل المرفقات مع الطلب، ويمكنك اختيار أكثر من ملف. الحد: حتى 5 ملفات، الصورة حتى 2 ميغا والفيديو حتى 5 ميغا، والمجموع حتى 10 ميغا.</div>
 
       <div class="note">
         السعر يُقترح بعد الاستيضاح حسب الخدمة وتفاصيل المكان والموعد، ويُؤكَّد معك قبل أي التزام.
@@ -102,6 +105,7 @@
 
       <button type="submit" id="submitBtn">إرسال الطلب</button>
       <div id="msg" class="msg"></div>
+      <div class="hint" style="text-align:center;margin-top:12px">نستعمل بياناتك للتواصل بخصوص طلبك فقط، وتُرسل عبر اتصال مشفر (HTTPS).</div>
     </form>
   </div>
 </div>
@@ -116,6 +120,11 @@
   var btn=document.getElementById('submitBtn');
   var timeSel=document.getElementById('time');
   var fileInput=document.getElementById('files');
+  var dateInput=document.getElementById('date');
+  var honey=document.getElementById('website');
+  var renderedAt=Date.now();
+  var sending=false;
+  (function(){var t=new Date();dateInput.min=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);})();
   // Build time slots 06:00 -> 21:00 every 30 min
   (function buildTimes(){
     var parts=[];
@@ -137,6 +146,13 @@
   function val(id){ return document.getElementById(id).value.trim(); }
   form.addEventListener('submit', function(e){
     e.preventDefault();
+    if(sending) return;
+    if(honey && honey.value) return; // honeypot: silent drop, looks like nothing happened
+    if(Date.now()-renderedAt<4000){
+      msg.className='msg err';
+      msg.textContent='أكمل الاستمارة وأعد المحاولة بعد لحظة.';
+      return;
+    }
     var name=val('name'), phone=val('phone'), service=val('service'), area=val('area');
     var date=val('date'), time=val('time');
     if(!name||!phone||!service||!area||!date||!time){
@@ -144,8 +160,54 @@
       msg.textContent='من فضلك أكمل الحقول المطلوبة: الاسم، الهاتف، الخدمة، المنطقة، التاريخ والوقت.';
       return;
     }
+    if(name.length>60||area.length>120){
+      msg.className='msg err';
+      msg.textContent='اختصر الاسم والمنطقة (الاسم حتى 60 حرفًا، المنطقة حتى 120).';
+      return;
+    }
+    var digits=phone.replace(/\D/g,'');
+    if(digits.length<9||digits.length>15){
+      msg.className='msg err';
+      msg.textContent='أدخل رقم هاتف صحيح (من 9 إلى 15 رقمًا).';
+      return;
+    }
+    if(date<dateInput.min){
+      msg.className='msg err';
+      msg.textContent='اختر تاريخًا من اليوم أو بعده.';
+      return;
+    }
+    var maxDate=new Date(); maxDate.setDate(maxDate.getDate()+90);
+    if(new Date(date)>maxDate){
+      msg.className='msg err';
+      msg.textContent='اختر تاريخًا خلال الـ 90 يومًا القادمة.';
+      return;
+    }
     var home=val('home'), notes=val('notes');
+    if(home.length>800||notes.length>800){
+      msg.className='msg err';
+      msg.textContent='اختصر تفاصيل المكان والملاحظات (حتى 800 حرف لكل منهما).';
+      return;
+    }
     var files = fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+    if(files.length>5){
+      msg.className='msg err';
+      msg.textContent='يمكن إرفاق 5 ملفات كحد أقصى.';
+      return;
+    }
+    var totalSize=0, fileError=null;
+    for(var i=0;i<files.length;i++){
+      var f=files[i];
+      totalSize+=f.size;
+      if(f.type.indexOf('image/')===0 && f.size>2*1024*1024) fileError='كل صورة يجب أن تكون أصغر من 2 ميغا.';
+      else if(f.type.indexOf('video/')===0 && f.size>5*1024*1024) fileError='كل فيديو يجب أن يكون أصغر من 5 ميغا.';
+      else if(f.type.indexOf('image/')!==0 && f.type.indexOf('video/')!==0) fileError='المرفقات صور أو فيديو فقط.';
+    }
+    if(!fileError && totalSize>10*1024*1024) fileError='مجموع المرفقات يجب ألا يتجاوز 10 ميغا.';
+    if(fileError){
+      msg.className='msg err';
+      msg.textContent=fileError;
+      return;
+    }
     var fileNames = files.map(function(f){ return f.name; });
     var lines=[
       'طلب جديد - مؤسسة باية',
@@ -160,11 +222,13 @@
     if(notes) lines.push('ملاحظات: '+notes);
     if(fileNames.length) lines.push('المرفقات: '+fileNames.join(', '));
     var body=lines.join('\n');
+    sending=true;
     btn.disabled=true; btn.textContent='جارٍ الإرسال…';
     function success(){
       msg.className='msg ok';
       msg.innerHTML='تم استلام طلبك. سنتصل بك قريبًا لتأكيد الموعد والسعر.'+
         ' <a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/213792406991?text='+encodeURIComponent(body)+'">تأكيد أسرع عبر واتساب</a>';
+      sending=false;
       btn.disabled=false; btn.textContent='إرسال الطلب';
       form.reset();
     }
@@ -172,6 +236,7 @@
       msg.className='msg ok';
       msg.innerHTML='تعذّر الإرسال التلقائي حاليًا، لكن يمكنك تأكيد طلبك مباشرة:'+
         ' <a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/213792406991?text='+encodeURIComponent(body)+'">إرسال الطلب عبر واتساب</a>';
+      sending=false;
       btn.disabled=false; btn.textContent='إرسال الطلب';
     }
     if(files.length){
@@ -179,6 +244,7 @@
       fd.append('_subject','طلب جديد من موقع باية - '+service);
       fd.append('_template','table');
       fd.append('_captcha','false');
+      fd.append('_honey', honey ? honey.value : '');
       fd.append('الاسم',name);
       fd.append('الهاتف',phone);
       fd.append('الخدمة',service);
@@ -193,7 +259,7 @@
         method:'POST',
         headers:{'Accept':'application/json'},
         body:fd
-      }).then(function(r){ return r.json().catch(function(){return {};}); })
+      }).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ if(!r.ok){ throw new Error('send failed'); } return d; }); })
       .then(success)
       .catch(fallback);
     } else {
@@ -201,6 +267,7 @@
         '_subject':'طلب جديد من موقع باية - '+service,
         '_template':'table',
         '_captcha':'false',
+        '_honey': (honey ? honey.value : ''),
         'الاسم':name,'الهاتف':phone,'الخدمة':service,'المنطقة':area,
         'التاريخ المفضل':date,'الوقت المفضل':time,'تفاصيل المكان':home,'ملاحظات':notes
       };
@@ -208,7 +275,7 @@
         method:'POST',
         headers:{'Content-Type':'application/json','Accept':'application/json'},
         body:JSON.stringify(payload)
-      }).then(function(r){ return r.json().catch(function(){return {};}); })
+      }).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ if(!r.ok){ throw new Error('send failed'); } return d; }); })
       .then(success)
       .catch(fallback);
     }
