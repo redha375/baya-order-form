@@ -83,7 +83,7 @@
           </select>
         </div>
       </div>
-      <div class="hint">اختر التاريخ والوقت بدقة من 06:00 إلى 22:00 كل 30 دقيقة.</div>
+      <div class="hint">اختر التاريخ والوقت بدقة من 06:00 صباحًا إلى 21:00 (9 مساءً) كل 30 دقيقة.</div>
 
       <label for="home">تفاصيل المنزل / المكان (للتقدير)</label>
       <textarea id="home" name="تفاصيل المكان" placeholder="مثال: شقة 3 غرف وصالة، حمامان ومطبخ، درج، مساحة تقريبية…"></textarea>
@@ -116,12 +116,12 @@
   var btn=document.getElementById('submitBtn');
   var timeSel=document.getElementById('time');
   var fileInput=document.getElementById('files');
-  // Build time slots 06:00 -> 22:00 every 30 min
+  // Build time slots 06:00 -> 21:00 every 30 min
   (function buildTimes(){
     var parts=[];
-    for(var h=6; h<=22; h++){
+    for(var h=6; h<=21; h++){
       for(var m=0; m<60; m+=30){
-        if(h===22 && m!==0) break;
+        if(h===21 && m!==0) break;
         var hh=('0'+h).slice(-2);
         var mm=('0'+m).slice(-2);
         var v=hh+':'+mm;
