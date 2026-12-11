@@ -36,6 +36,9 @@
   .wa-btn{display:inline-block;margin-top:10px;background:#25d366;color:#fff;text-decoration:none;padding:11px 18px;border-radius:10px;font-weight:700;}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:0 14px 30px;line-height:1.8;}
   .services-hint{font-size:13px;color:var(--muted);line-height:1.7;margin-top:6px;}
+  .mini-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+  .mini-btns button{margin-top:0;padding:10px;font-size:14px;background:#fff;color:var(--green-dark);border:1px solid var(--green);}
+  .mini-btns button:hover{background:#eef6f2;}
 </style>
 </head>
 <body>
@@ -74,19 +77,34 @@
       <label for="area">المنطقة / العنوان <span class="req">*</span></label>
       <input id="area" name="المنطقة" required maxlength="120" autocomplete="address" placeholder="الولاية، البلدية، الحي، العنوان">
 
+      <label for="mapsLink">الموقع على Google Maps <span class="req">*</span></label>
+      <input id="mapsLink" name="رابط Google Maps" required maxlength="500" dir="ltr" placeholder="ألصق رابط Google Maps لموقعك هنا">
+      <div class="mini-btns">
+        <button type="button" id="geoBtn">استعمال موقعي الحالي</button>
+        <button type="button" id="openMapsBtn">فتح Google Maps</button>
+      </div>
+      <label for="coords">إحداثيات الموقع (اختياري إذا أرفقت الرابط)</label>
+      <input id="coords" name="إحداثيات الموقع" maxlength="60" dir="ltr" placeholder="مثال: 36.192, 2.783">
+      <div class="hint">الموقع إجباري: اختر النقطة على الخريطة ثم انسخ الرابط، أو اضغط "استعمال موقعي الحالي" لملء الإحداثيات. لا يمكن إرسال الطلب بدون رابط أو إحداثيات.</div>
+
       <div class="row">
         <div>
-          <label for="date">التاريخ المفضّل <span class="req">*</span></label>
-          <input id="date" name="التاريخ المفضل" type="date" required>
+          <label for="date">تاريخ البدء <span class="req">*</span></label>
+          <input id="date" name="تاريخ البدء" type="date" required>
         </div>
         <div>
-          <label for="time">الوقت المفضّل <span class="req">*</span></label>
-          <select id="time" name="الوقت المفضل" required>
-            <option value="">— اختر الوقت —</option>
+          <label for="contract">نوع عقد العمل</label>
+          <select id="contract" name="نوع عقد العمل">
+            <option value="">— اختر نوع العقد (اختياري) —</option>
+            <option>عقد محدد المدة</option>
+            <option>عقد غير محدد المدة</option>
+            <option>حسب الاستيضاح</option>
           </select>
         </div>
       </div>
-      <div class="hint">اختر التاريخ والوقت بدقة من 06:00 صباحًا إلى 21:00 (9 مساءً) كل 30 دقيقة.</div>
+      <label for="hours">عدد الساعات المطلوبة</label>
+      <input id="hours" name="عدد الساعات المطلوبة" type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="مثال: 6">
+      <div class="hint">الوقت مفتوح: أدخل عدد الساعات المطلوبة (رقم حر) أو اختر نوع عقد عمل محدد المدة / غير محدد / حسب الاستيضاح — أحدهما على الأقل مطلوب، مع تاريخ البدء.</div>
 
       <label for="home">تفاصيل المنزل / المكان (للتقدير)</label>
       <textarea id="home" name="تفاصيل المكان" maxlength="800" placeholder="مثال: شقة 3 غرف وصالة، حمامان ومطبخ، درج، مساحة تقريبية…"></textarea>
@@ -118,47 +136,90 @@
   var form=document.getElementById('orderForm');
   var msg=document.getElementById('msg');
   var btn=document.getElementById('submitBtn');
-  var timeSel=document.getElementById('time');
   var fileInput=document.getElementById('files');
   var dateInput=document.getElementById('date');
   var honey=document.getElementById('website');
   var renderedAt=Date.now();
   var sending=false;
   (function(){var t=new Date();dateInput.min=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);})();
-  // Build time slots 06:00 -> 21:00 every 30 min
-  (function buildTimes(){
-    var parts=[];
-    for(var h=6; h<=21; h++){
-      for(var m=0; m<60; m+=30){
-        if(h===21 && m!==0) break;
-        var hh=('0'+h).slice(-2);
-        var mm=('0'+m).slice(-2);
-        var v=hh+':'+mm;
-        parts.push(v);
-      }
+  document.getElementById('geoBtn').addEventListener('click', function(){
+    var coordsInput=document.getElementById('coords');
+    if(!navigator.geolocation){
+      coordsInput.value='';
+      coordsInput.focus();
+      return;
     }
-    parts.forEach(function(v){
-      var o=document.createElement('option');
-      o.value=v; o.textContent=v;
-      timeSel.appendChild(o);
-    });
-  })();
+    coordsInput.placeholder='جارٍ تحديد الموقع…';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat=pos.coords.latitude.toFixed(6), lng=pos.coords.longitude.toFixed(6);
+      coordsInput.value=lat+', '+lng;
+      coordsInput.placeholder='مثال: 36.192, 2.783';
+      var link=document.getElementById('mapsLink');
+      if(!link.value.trim()){ link.value='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng); }
+    }, function(){ coordsInput.placeholder='تعذّر تحديد الموقع، أدخله يدويًا'; });
+  });
+  document.getElementById('openMapsBtn').addEventListener('click', function(){
+    var area=document.getElementById('area').value.trim();
+    var coords=document.getElementById('coords').value.trim();
+    var q=coords || area || 'Algeria';
+    window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank','noopener');
+  });
   function val(id){ return document.getElementById(id).value.trim(); }
   form.addEventListener('submit', function(e){
     e.preventDefault();
     if(sending) return;
-    if(honey && honey.value) return; // honeypot: silent drop, looks like nothing happened
+    if(honey && honey.value) return;
     if(Date.now()-renderedAt<4000){
       msg.className='msg err';
       msg.textContent='أكمل الاستمارة وأعد المحاولة بعد لحظة.';
       return;
     }
     var name=val('name'), phone=val('phone'), service=val('service'), area=val('area');
-    var date=val('date'), time=val('time');
-    if(!name||!phone||!service||!area||!date||!time){
+    var mapsLink=val('mapsLink'), coords=val('coords');
+    var date=val('date'), contract=val('contract'), hoursRaw=val('hours');
+    if(!name||!phone||!service||!area||!date){
       msg.className='msg err';
-      msg.textContent='من فضلك أكمل الحقول المطلوبة: الاسم، الهاتف، الخدمة، المنطقة، التاريخ والوقت.';
+      msg.textContent='من فضلك أكمل الحقول المطلوبة: الاسم، الهاتف، الخدمة، المنطقة، وتاريخ البدء.';
       return;
+    }
+    if(!mapsLink && !coords){
+      msg.className='msg err';
+      msg.textContent='الموقع على Google Maps إجباري: ألصق رابط Maps أو أدخل إحداثيات الموقع.';
+      document.getElementById('mapsLink').focus();
+      return;
+    }
+    if(mapsLink && mapsLink.length<5){
+      msg.className='msg err';
+      msg.textContent='أدخل رابط Google Maps صحيح.';
+      return;
+    }
+    if(coords){
+      var parts=coords.split(',');
+      if(parts.length!==2 || isNaN(parseFloat(parts[0])) || isNaN(parseFloat(parts[1]))){
+        msg.className='msg err';
+        msg.textContent='الإحداثيات يجب أن تكون بالشكل: خط العرض، خط الطول (مثال: 36.19, 2.78).';
+        return;
+      }
+      var lat=parseFloat(parts[0]), lng=parseFloat(parts[1]);
+      if(lat<-90||lat>90||lng<-180||lng>180){
+        msg.className='msg err';
+        msg.textContent='الإحداثيات خارج النطاق الصحيح.';
+        return;
+      }
+    }
+    if(!hoursRaw && !contract){
+      msg.className='msg err';
+      msg.textContent='أدخل عدد الساعات المطلوبة أو اختر نوع عقد العمل (محدد المدة / غير محدد / حسب الاستيضاح).';
+      return;
+    }
+    var hoursNum=null;
+    if(hoursRaw){
+      hoursNum=parseInt(hoursRaw,10);
+      if(isNaN(hoursNum)||hoursNum<1||hoursNum>1000){
+        msg.className='msg err';
+        msg.textContent='عدد الساعات يجب أن يكون بين 1 و 1000.';
+        return;
+      }
     }
     if(name.length>60||area.length>120){
       msg.className='msg err';
@@ -176,10 +237,10 @@
       msg.textContent='اختر تاريخًا من اليوم أو بعده.';
       return;
     }
-    var maxDate=new Date(); maxDate.setDate(maxDate.getDate()+90);
+    var maxDate=new Date(); maxDate.setDate(maxDate.getDate()+365);
     if(new Date(date)>maxDate){
       msg.className='msg err';
-      msg.textContent='اختر تاريخًا خلال الـ 90 يومًا القادمة.';
+      msg.textContent='اختر تاريخًا خلال الـ 365 يومًا القادمة.';
       return;
     }
     var home=val('home'), notes=val('notes');
@@ -215,8 +276,11 @@
       'الهاتف: '+phone,
       'الخدمة: '+service,
       'المنطقة: '+area,
-      'التاريخ المفضل: '+date,
-      'الوقت المفضل: '+time
+      'الموقع (Maps): '+(mapsLink||coords),
+      'الإحداثيات: '+(coords||'-'),
+      'تاريخ البدء: '+date,
+      'نوع عقد العمل: '+(contract||'-'),
+      'عدد الساعات المطلوبة: '+(hoursNum?hoursNum:'-')
     ];
     if(home) lines.push('تفاصيل المكان: '+home);
     if(notes) lines.push('ملاحظات: '+notes);
@@ -249,8 +313,11 @@
       fd.append('الهاتف',phone);
       fd.append('الخدمة',service);
       fd.append('المنطقة',area);
-      fd.append('التاريخ المفضل',date);
-      fd.append('الوقت المفضل',time);
+      fd.append('رابط Google Maps',mapsLink);
+      fd.append('إحداثيات الموقع',coords);
+      fd.append('تاريخ البدء',date);
+      fd.append('نوع عقد العمل',contract);
+      fd.append('عدد الساعات المطلوبة',hoursRaw);
       fd.append('تفاصيل المكان',home);
       fd.append('ملاحظات',notes);
       fd.append('المرفقات',fileNames.join(', '));
@@ -269,7 +336,9 @@
         '_captcha':'false',
         '_honey': (honey ? honey.value : ''),
         'الاسم':name,'الهاتف':phone,'الخدمة':service,'المنطقة':area,
-        'التاريخ المفضل':date,'الوقت المفضل':time,'تفاصيل المكان':home,'ملاحظات':notes
+        'رابط Google Maps':mapsLink,'إحداثيات الموقع':coords,
+        'تاريخ البدء':date,'نوع عقد العمل':contract,'عدد الساعات المطلوبة':hoursRaw,
+        'تفاصيل المكان':home,'ملاحظات':notes
       };
       fetch('https://formsubmit.co/ajax/rguelloula@gmail.com',{
         method:'POST',
